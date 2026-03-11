@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inventory Report - {{ current_date }}</title>
+    <style>
+        @page {
+            size: A4;
+            margin: 1cm;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            font-size: 12px;
+            color: #333;
+            line-height: 1.4;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #333;
+            padding-bottom: 10px;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 18px;
+            text-transform: uppercase;
+        }
+
+        .header p {
+            margin: 5px 0 0;
+            font-size: 12px;
+        }
+
+        .meta-info {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            font-size: 12px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 11px;
+        }
+
+        th,
+        td {
+            border: 1px solid #ddd;
+            padding: 6px;
+            text-align: left;
+        }
+
+        th {
+            background-color: #f2f2f2;
+            font-weight: bold;
+        }
+
+        .text-right {
+            text-align: right;
+        }
+
+        .text-center {
+            text-align: center;
+        }
+
+        .footer {
+            margin-top: 20px;
+            font-size: 10px;
+            text-align: center;
+            border-top: 1px solid #ddd;
+            padding-top: 10px;
+        }
+
+        @media print {
+            .no-print {
+                display: none;
+            }
+
+            body {
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 2px 5px;
+            font-size: 10px;
+            border-radius: 3px;
+            color: white;
+        }
+
+        .bg-danger {
+            background-color: #dc3545;
+        }
+
+        .bg-warning {
+            background-color: #ffc107;
+            color: #000;
+        }
+
+        .bg-success {
+            background-color: #198754;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="no-print" style="margin-bottom: 20px; text-align: right;">
+        <button onclick="window.print()" style="padding: 10px 20px; cursor: pointer;">Print Report</button>
+    </div>
+
+    <div class="header">
+        <h1>Inventory Report</h1>
+        <p>Generated on: {{ current_date }}</p>
+    </div>
+
+    <div class="meta-info">
+        <div>
+            <strong>Filter:</strong>
+            {% if filter_type == 'low' %}
+            Low Stock
+            {% elif filter_type == 'out' %}
+            Out of Stock
+            {% elif filter_type == 'expired' %}
+            Expired Stock
+            {% else %}
+            All Stock
+            {% endif %}
+        </div>
+        <div>
+            <strong>Total Records:</strong> {{ products|length }}
+        </div>
+        <div>
+            <strong>Total Stock Value:</strong> PKR {{ "{:,.2f}".format(total_value) }}
+        </div>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th style="width: 50px;">SKU</th>
+                <th>Product Name</th>
+                <th>Generic Name</th>
+                <th>Category</th>
+                <th class="text-right">Stock</th>
+                <th class="text-right">Cost Price</th>
+                <th class="text-right">Total Value</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for product in products %}
+            <tr>
+                <td>{{ product.sku }}</td>
+                <td>
+                    {{ product.name }}
+                    <br>
+                    <small style="color: #666;">{{ product.manufacturer }}</small>
+                </td>
+                <td>{{ product.generic_name or '-' }}</td>
+                <td>{{ product.category.name if product.category else '-' }}</td>
+                <td class="text-right">
+                    {{ product.stock_quantity }} {{ product.unit }}
+                </td>
+                <td class="text-right">{{ "{:,.2f}".format(product.cost_price) }}</td>
+                <td class="text-right">{{ "{:,.2f}".format(product.stock_quantity * product.cost_price) }}</td>
+            </tr>
+            {% endfor %}
+
+            {% if not products %}
+            <tr>
+                <td colspan="7" class="text-center">No records found matching the criteria.</td>
+            </tr>
+            {% endif %}
+        </tbody>
+    </table>
+
+    <div class="footer">
+        <p>System Generated Report - Pharmacy POS</p>
+    </div>
+</body>
+
+</html>

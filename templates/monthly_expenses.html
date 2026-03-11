@@ -1,0 +1,273 @@
+{% extends "base.html" %}
+
+{% block title %}Monthly Expenses - AHAD AUTOZ{% endblock %}
+
+{% block extra_head %}
+<link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+<style>
+    .monthly-expenses-container {
+        padding: 20px;
+        background-color: #f8f9fa;
+        min-height: 100vh;
+    }
+
+    .expense-card {
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+        padding: 20px;
+        margin-bottom: 20px;
+        border-left: 5px solid #0d6efd;
+    }
+
+    .expense-card.paid {
+        border-left-color: #198754;
+    }
+
+    .expense-card.pending {
+        border-left-color: #ffc107;
+    }
+
+    .expense-card.overdue {
+        border-left-color: #dc3545;
+    }
+
+    .status-badge {
+        padding: 5px 10px;
+        border-radius: 20px;
+        font-size: 0.8em;
+        font-weight: bold;
+    }
+
+    .status-paid {
+        background-color: #d1e7dd;
+        color: #0f5132;
+    }
+
+    .status-pending {
+        background-color: #fff3cd;
+        color: #664d03;
+    }
+
+    .stat-card {
+        background: white;
+        border-radius: 10px;
+        padding: 15px;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        text-align: center;
+    }
+
+    .stat-value {
+        font-size: 1.5rem;
+        font-weight: bold;
+        color: #333;
+    }
+
+    .stat-label {
+        color: #666;
+        font-size: 0.9rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="monthly-expenses-container">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="mb-0"><i class="fas fa-calendar-check text-primary"></i> Monthly Expenses</h2>
+            <p class="text-muted">Manage recurring bills and monthly payments</p>
+        </div>
+        <div>
+            <a href="{{ url_for('expenses.index') }}" class="btn btn-outline-secondary me-2">
+                <i class="fas fa-arrow-left"></i> Back to Daily
+            </a>
+            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addMonthlyExpenseModal">
+                <i class="fas fa-plus"></i> Add Monthly Expense
+            </button>
+        </div>
+    </div>
+
+    <!-- Smart Filters & Stats -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <div class="card border-0 shadow-sm p-3">
+                <div class="row g-2 align-items-center">
+                    <div class="col-md-3">
+                        <select class="form-select" id="filter-month">
+                            <!-- JS will populate months -->
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <select class="form-select" id="filter-year">
+                            <!-- JS will populate years -->
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <select class="form-select" id="filter-status">
+                            <option value="all">All Status</option>
+                            <option value="paid">Paid</option>
+                            <option value="pending">Pending</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <button class="btn btn-secondary w-100" onclick="loadExpenses()">
+                            <i class="fas fa-filter"></i> Apply Filters
+                        </button>
+                    </div>
+                    <div class="col-12 text-end">
+                        <small class="text-muted">Showing records for selected month</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="row g-2">
+                <div class="col-6">
+                    <div class="stat-card">
+                        <div class="stat-value text-danger" id="total-pending">0.00</div>
+                        <div class="stat-label">Total Pending</div>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div class="stat-card">
+                        <div class="stat-value text-success" id="total-paid">0.00</div>
+                        <div class="stat-label">Total Paid</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Expenses Grid -->
+    <div class="card shadow-sm">
+        <div class="card-body p-0">
+            <div class="table-responsive" style="max-height: 600px; overflow-y: auto;">
+                <table class="table table-hover table-striped mb-0">
+                    <thead class="bg-light sticky-top" style="z-index: 1;">
+                        <tr>
+                            <th style="width: 100px;">Due Day</th>
+                            <th>Description</th>
+                            <th>Category</th>
+                            <th>Amount</th>
+                            <th>Paid</th>
+                            <th>Remaining</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="expenses-tbody">
+                        <!-- Content loaded via JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Modal -->
+<div class="modal fade" id="addMonthlyExpenseModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Add Monthly Expense</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="add-expense-form">
+                    <div class="mb-3">
+                        <label class="form-label">Recurrence Type</label>
+                        <div class="btn-group w-100" role="group">
+                            <input type="radio" class="btn-check" name="recurrence_type" id="type-non-recursive"
+                                value="non-recursive" checked onclick="toggleRecurrenceFields()">
+                            <label class="btn btn-outline-primary" for="type-non-recursive">One-Time (Selected
+                                Month)</label>
+
+                            <input type="radio" class="btn-check" name="recurrence_type" id="type-recursive"
+                                value="recursive" onclick="toggleRecurrenceFields()">
+                            <label class="btn btn-outline-primary" for="type-recursive">Recursive (Multiple
+                                Months)</label>
+                        </div>
+                    </div>
+
+                    <div id="recurrence-options" class="mb-3" style="display:none;">
+                        <label class="form-label">Repeat for (Months)</label>
+                        <input type="number" class="form-control" id="recurrence-months" value="12" min="2" max="60">
+                        <small class="text-muted">Start from selected month filter.</small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Category</label>
+                        <input type="text" class="form-control" id="category" list="category-list" required>
+                        <datalist id="category-list">
+                            {% for cat in categories %}
+                            <option value="{{ cat.name }}">
+                                {% endfor %}
+                        </datalist>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Description</label>
+                        <input type="text" class="form-control" id="description" required placeholder="e.g. Shop Rent">
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Amount</label>
+                        <input type="number" class="form-control" id="amount" step="0.01" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Due Day of Month</label>
+                        <select class="form-select" id="due-day" required>
+                            {% for i in range(1, 32) %}
+                            <option value="{{ i }}">{{ i }}{{ 'st' if i == 1 else 'nd' if i == 2 else 'rd' if i == 3
+                                else 'th' }}</option>
+                            {% endfor %}
+                        </select>
+                        <small class="text-muted">Which day of the month is this due?</small>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="saveMonthlyExpense()">Generate Records</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Pay Expense Modal -->
+<div class="modal fade" id="payExpenseModal" tabindex="-1">
+    <div class="modal-dialog modal-sm">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Pay Expense</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="pay-expense-form">
+                    <input type="hidden" id="pay-expense-id">
+                    <div class="mb-3">
+                        <label class="form-label">Total Due</label>
+                        <input type="text" class="form-control" id="pay-total-due" readonly disabled>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Pay Amount</label>
+                        <input type="number" class="form-control" id="pay-amount" step="0.01" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Payment Date</label>
+                        <input type="date" class="form-control" id="pay-date" required>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-success" onclick="submitPayment()">Confirm Payment</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/monthly_expenses.js') }}"></script>
+{% endblock %}

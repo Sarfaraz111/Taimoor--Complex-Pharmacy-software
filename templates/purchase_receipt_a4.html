@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Purchase Invoice - {{ purchase.invoice_number }}</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background: #f4f6f9;
+        }
+
+        .invoice-container {
+            max-width: 210mm;
+            min-height: 297mm;
+            margin: 20px auto;
+            background: white;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            border-radius: 8px;
+        }
+
+        .header {
+            background-color: #1a1a1a;
+            color: #ffffff;
+            padding: 30px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 5px solid #17a2b8;
+            /* Unique accent for purchases */
+        }
+
+        .header-left .company-name {
+            font-size: 32px;
+            font-weight: 800;
+            letter-spacing: 1px;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+        }
+
+        .header-left .company-info {
+            font-size: 13px;
+            color: #b3b3b3;
+            line-height: 1.5;
+        }
+
+        .header-right {
+            text-align: right;
+        }
+
+        .header-right h1 {
+            margin: 0;
+            font-size: 30px;
+            color: #17a2b8;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .content {
+            padding: 40px;
+            flex-grow: 1;
+        }
+
+        .invoice-details {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 40px;
+            color: #333;
+        }
+
+        .info-box {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 6px;
+            width: 45%;
+            border-left: 4px solid #1a1a1a;
+        }
+
+        .info-box h3 {
+            margin-top: 0;
+            color: #1a1a1a;
+            font-size: 16px;
+            text-transform: uppercase;
+            margin-bottom: 15px;
+            border-bottom: 1px solid #ddd;
+            padding-bottom: 5px;
+        }
+
+        .info-box p {
+            margin: 5px 0;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .items-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 30px;
+        }
+
+        .items-table th,
+        .items-table td {
+            padding: 12px 10px;
+            border-bottom: 1px solid #eee;
+            text-align: left;
+        }
+
+        .items-table th {
+            background-color: #f1f3f5;
+            color: #333;
+            font-weight: 700;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .items-table tbody tr:nth-child(even) {
+            background-color: #fafbfc;
+        }
+
+        .items-table th.text-right,
+        .items-table td.text-right {
+            text-align: right;
+        }
+
+        .summary-section {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+
+        .notes-box {
+            width: 45%;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 6px;
+            font-size: 13px;
+            color: #555;
+            border-left: 4px solid #17a2b8;
+        }
+
+        .totals {
+            width: 350px;
+        }
+
+        .totals table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .totals td {
+            padding: 10px 15px;
+            border-bottom: 1px solid #eee;
+            font-size: 14px;
+        }
+
+        .totals .total-row {
+            font-weight: 800;
+            font-size: 18px;
+            background-color: #f1f3f5;
+            color: #1a1a1a;
+            border-bottom: none;
+        }
+
+        .totals .balance-row {
+            font-weight: 800;
+            color: #1a1a1a;
+            background-color: #e9ecef;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 6px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 12px;
+            text-transform: uppercase;
+            margin-top: 15px;
+            letter-spacing: 1px;
+        }
+
+        .status-paid {
+            background-color: #d4edda;
+            color: #155724;
+        }
+
+        .status-partial {
+            background-color: #fff3cd;
+            color: #856404;
+        }
+
+        .status-pending {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+
+        .footer {
+            background-color: #1a1a1a;
+            color: #b3b3b3;
+            text-align: center;
+            padding: 20px 40px;
+            border-top: 5px solid #17a2b8;
+            font-size: 13px;
+        }
+
+        .footer strong {
+            color: #ffffff;
+        }
+
+        @media print {
+            body {
+                background: white;
+                margin: 0;
+                padding: 0;
+            }
+
+            .invoice-container {
+                box-shadow: none;
+                border-radius: 0;
+                margin: 0;
+                min-height: 100vh;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="invoice-container">
+        <div class="header">
+            <div class="header-left">
+                <div class="company-name">Sarfaraz Pharmacy</div>
+                <div class="company-info">
+                    <strong>Admin:</strong> Sir. Faraz Ali Tunio<br>
+                    <strong>Contact:</strong> 0345-3853040<br>
+                    <strong>Address:</strong> Near Mirokhan Chownk, Pakistan
+                </div>
+            </div>
+            <div class="header-right">
+                <h1>PURCHASE INVOICE</h1>
+                <div style="color: #b3b3b3; font-size: 14px; margin-top: 5px;">
+                    #{{ purchase.invoice_number }}
+                </div>
+            </div>
+        </div>
+
+        <div class="content">
+            <div class="invoice-details">
+                <div class="info-box">
+                    <h3>Supplier Information</h3>
+                    {% if purchase.supplier %}
+                    <p><strong>{{ purchase.supplier.name }}</strong></p>
+                    <p>Phone: {{ purchase.supplier.phone or 'N/A' }}</p>
+                    <p>Email: {{ purchase.supplier.email or 'N/A' }}</p>
+                    {% else %}
+                    <p><strong>Unknown Supplier</strong></p>
+                    {% endif %}
+                </div>
+                <div class="info-box">
+                    <h3>Purchase Details</h3>
+                    <p><strong>Date:</strong> {{ purchase.purchase_date.strftime('%d/%m/%Y %H:%M') }}</p>
+                    <p><strong>Purchaser:</strong> {{ purchase.user.username }}</p>
+                    <div>
+                        <span class="status-badge status-{{ purchase.payment_status }}">
+                            {{ purchase.payment_status }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <table class="items-table">
+                <thead>
+                    <tr>
+                        <th width="3%">#</th>
+                        <th width="35%">Product Description</th>
+                        <th width="8%" class="text-right">Qty</th>
+                        <th width="14%" class="text-right">Unit Cost</th>
+                        <th width="10%" class="text-right">Disc %</th>
+                        <th width="14%" class="text-right">Disc Amt</th>
+                        <th width="16%" class="text-right">Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in purchase.purchase_items %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td>
+                            <strong>{{ item.product.name if item.product else 'Unknown Product' }}</strong>
+                            {% if item.product and item.product.sku %}
+                            <br><small style="color:#777;">SKU: {{ item.product.sku }}</small>
+                            {% endif %}
+                        </td>
+                        <td class="text-right">{{ item.quantity }} {{ item.product.unit if item.product else 'pcs' }}
+                        </td>
+                        <td class="text-right">PKR {{ "{:,.2f}".format(item.unit_cost or 0) }}</td>
+                        <td class="text-right">{{ "{:,.2f}".format(item.discount_percent or 0) }}</td>
+                        <td class="text-right">PKR {{ "{:,.2f}".format(item.discount_amount or 0) }}</td>
+                        <td class="text-right"><strong>PKR {{ "{:,.2f}".format(item.total_cost or 0) }}</strong></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+            <div class="summary-section">
+                <div class="notes-box">
+                    <strong>Notes:</strong><br>
+                    {{ purchase.notes or 'Stock added successfully. Keep this invoice for your inventory records.' }}
+                </div>
+                <div class="totals">
+                    <table>
+                        <tr>
+                            <td>Subtotal:</td>
+                            <td class="text-right">PKR {{ "{:,.2f}".format(purchase.subtotal or 0) }}</td>
+                        </tr>
+                        <tr>
+                            <td>Discount:</td>
+                            <td class="text-right" style="color:#17a2b8;">- PKR {{
+                                "{:,.2f}".format(purchase.discount_amount or 0) }}</td>
+                        </tr>
+                        <tr>
+                            <td>Tax:</td>
+                            <td class="text-right">PKR {{ "{:,.2f}".format(purchase.tax_amount or 0) }}</td>
+                        </tr>
+                        <tr class="total-row">
+                            <td>Grand Total:</td>
+                            <td class="text-right">PKR {{ "{:,.2f}".format(purchase.total_amount or 0) }}</td>
+                        </tr>
+                        <tr>
+                            <td>Paid Amount:</td>
+                            <td class="text-right">PKR {{ "{:,.2f}".format(purchase.paid_amount or 0) }}</td>
+                        </tr>
+                        <tr class="balance-row">
+                            <td>Balance Due:</td>
+                            <td class="text-right">PKR {{ "{:,.2f}".format((purchase.total_amount or 0) -
+                                (purchase.paid_amount or 0)) }}</td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <strong>System Record</strong><br>
+            Powered by SDH-SOFTWARE HOUSE | Contact: 0345-3853040<br>
+            <span style="font-size: 11px; opacity: 0.7;">This is a computer generated purchase receipt. No signature
+                required.</span>
+        </div>
+    </div>
+
+    <script>
+        window.onload = function () {
+            window.print();
+        }
+    </script>
+</body>
+
+</html>

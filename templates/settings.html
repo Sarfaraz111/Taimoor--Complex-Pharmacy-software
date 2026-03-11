@@ -1,0 +1,409 @@
+{% extends "base.html" %}
+
+{% block page_title %}Settings{% endblock %}
+
+{% block content %}
+<div class="settings-module">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h4><i class="fas fa-cog"></i> Business Settings</h4>
+    </div>
+
+    <!-- Centered Settings Layout -->
+    <div class="row justify-content-center">
+        <!-- Database Management -->
+        <div class="col-md-5 mb-4">
+            <div class="card shadow h-100 border-0">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="fas fa-database"></i> Database Management</h5>
+                </div>
+                <div class="card-body text-center d-flex flex-column justify-content-center align-items-center py-5">
+                    <p class="text-muted mb-4 fs-6">Safely backup or restore your application data. We recommend taking
+                        regular backups.</p>
+                    <div class="d-grid gap-3 w-75 mx-auto">
+                        <button class="btn btn-warning btn-lg shadow-sm fw-bold text-dark" onclick="backupDatabase()">
+                            <i class="fas fa-download"></i> Backup Database
+                        </button>
+                        <input type="file" id="restore-file-input" style="display: none;" accept=".sql,.db"
+                            onchange="restoreDatabase(this)">
+                        <button class="btn btn-danger btn-lg shadow-sm fw-bold"
+                            onclick="document.getElementById('restore-file-input').click()">
+                            <i class="fas fa-upload"></i> Restore Database
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- System Information -->
+        <div class="col-md-5 mb-4">
+            <div class="card shadow h-100 border-0">
+                <div class="card-header bg-info text-dark">
+                    <h5 class="mb-0"><i class="fas fa-info-circle"></i> System Information</h5>
+                </div>
+                <div class="card-body p-0 d-flex align-items-center">
+                    <table class="table table-hover mb-0 mt-3 fs-6">
+                        <tbody>
+                            <tr>
+                                <td class="ps-4"><strong>Version:</strong></td>
+                                <td class="text-end pe-4">1.0.0</td>
+                            </tr>
+                            <tr>
+                                <td class="ps-4"><strong>Developer:</strong></td>
+                                <td class="text-end pe-4">SDH-SOFTWARE</td>
+                            </tr>
+                            <tr>
+                                <td class="ps-4"><strong>Contact:</strong></td>
+                                <td class="text-end pe-4">Faraz Ali Tunio</td>
+                            </tr>
+                            <tr>
+                                <td class="ps-4"><strong>Phone:</strong></td>
+                                <td class="text-end pe-4">0345-3853040</td>
+                            </tr>
+                            <tr>
+                                <td class="ps-4 border-0"><strong>Last Backup:</strong></td>
+                                <td class="text-end pe-4 border-0" id="last-backup-date">{{ last_backup_date or 'Never'
+                                    }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hidden Settings Form (Retained for JS compat) -->
+    <div style="display: none;">
+        <div class="col-md-8">
+            <div class="card" style="display: none;">
+                <div class="card-header">
+                    <h5><i class="fas fa-building"></i> Business Information</h5>
+                </div>
+                <div class="card-body">
+                    <form id="settings-form">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">Business Name *</label>
+                                    <input type="text" class="form-control" id="business-name" required>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">Phone</label>
+                                    <input type="text" class="form-control" id="business-phone">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">Email</label>
+                                    <input type="email" class="form-control" id="business-email">
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">Currency</label>
+                                    <select class="form-select" id="currency">
+                                        <option value="PKR">PKR - Pakistani Rupee</option>
+                                        <option value="USD">USD - US Dollar</option>
+                                        <option value="EUR">EUR - Euro</option>
+                                        <option value="GBP">GBP - British Pound</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Address</label>
+                            <textarea class="form-control" id="business-address" rows="3"></textarea>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="card mt-3" style="display: none;">
+                <div class="card-header">
+                    <h5><i class="fas fa-receipt"></i> Invoice Settings</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label class="form-label">Tax Rate (%)</label>
+                                <input type="number" class="form-control" id="tax-rate" step="0.01" min="0" max="100">
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label class="form-label">Invoice Prefix</label>
+                                <input type="text" class="form-control" id="invoice-prefix">
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label class="form-label">Purchase Prefix</label>
+                                <input type="text" class="form-control" id="purchase-prefix">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Receipt Footer</label>
+                        <textarea class="form-control" id="receipt-footer" rows="2"
+                            placeholder="Footer text for thermal receipts" readonly></textarea>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card" style="display: none;">
+                <div class="card-header">
+                    <h5><i class="fas fa-eye"></i> Preview</h5>
+                </div>
+                <div class="card-body">
+                    <div class="receipt-preview">
+                        <div class="text-center">
+                            <h6 id="preview-business-name">AHAD AUTOZ</h6>
+                            <p class="small mb-1" id="preview-address">Business Address</p>
+                            <p class="small mb-1" id="preview-phone">Phone Number</p>
+                            <p class="small mb-2" id="preview-email">Email Address</p>
+                        </div>
+                        <hr>
+                        <div class="small">
+                            <div class="d-flex justify-content-between">
+                                <span>Invoice:</span>
+                                <span id="preview-invoice-prefix">INV000001</span>
+                            </div>
+                            <div class="d-flex justify-content-between">
+                                <span>Date:</span>
+                                <span id="preview-date"></span>
+                            </div>
+                        </div>
+                        <hr>
+                        <div class="small">
+                            <div class="d-flex justify-content-between">
+                                <span>Sample Item</span>
+                                <span>PKR 100.00</span>
+                            </div>
+                            <div class="d-flex justify-content-between">
+                                <span>Tax (<span id="preview-tax-rate">0</span>%):</span>
+                                <span>PKR 0.00</span>
+                            </div>
+                        </div>
+                        <hr>
+                        <div class="small">
+                            <div class="d-flex justify-content-between fw-bold">
+                                <span>Total:</span>
+                                <span>PKR 100.00</span>
+                            </div>
+                        </div>
+                        <hr>
+                        <div class="text-center small" id="preview-footer">
+                            SDH-SOFTWARE : Faraz Ali Tunio Contact 0345-3853040
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+    {% endblock %}
+
+    {% block extra_scripts %}
+    <script>
+        function loadSettings() {
+            showLoading();
+            fetch('/settings/api/settings')
+                .then(response => response.json())
+                .then(settings => {
+                    document.getElementById('business-name').value = settings.business_name;
+                    document.getElementById('business-phone').value = settings.phone;
+                    document.getElementById('business-email').value = settings.email;
+                    document.getElementById('business-address').value = settings.address;
+                    document.getElementById('currency').value = settings.currency;
+                    document.getElementById('tax-rate').value = settings.tax_rate;
+                    document.getElementById('invoice-prefix').value = settings.invoice_prefix;
+                    document.getElementById('purchase-prefix').value = settings.purchase_prefix;
+                    document.getElementById('receipt-footer').value = settings.receipt_footer;
+
+                    updatePreview();
+                    hideLoading();
+                })
+                .catch(error => {
+                    console.error('Error loading settings:', error);
+                    showToast('Error loading settings', 'error');
+                    hideLoading();
+                });
+        }
+
+        function saveSettings() {
+            const formData = {
+                business_name: document.getElementById('business-name').value,
+                phone: document.getElementById('business-phone').value,
+                email: document.getElementById('business-email').value,
+                address: document.getElementById('business-address').value,
+                currency: document.getElementById('currency').value,
+                tax_rate: parseFloat(document.getElementById('tax-rate').value) || 0,
+                invoice_prefix: document.getElementById('invoice-prefix').value,
+                purchase_prefix: document.getElementById('purchase-prefix').value,
+                receipt_footer: document.getElementById('receipt-footer').value
+            };
+
+            if (!formData.business_name.trim()) {
+                showToast('Business name is required', 'error');
+                return;
+            }
+
+            showLoading();
+            fetch('/settings/api/save-settings', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(formData)
+            })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        showToast(data.message, 'success');
+                        updatePreview();
+                    } else {
+                        showToast(data.error || 'Error saving settings', 'error');
+                    }
+                    hideLoading();
+                })
+                .catch(error => {
+                    console.error('Error saving settings:', error);
+                    showToast('Error saving settings', 'error');
+                    hideLoading();
+                });
+        }
+
+        function updatePreview() {
+            // Update preview elements
+            document.getElementById('preview-business-name').textContent =
+                document.getElementById('business-name').value || 'AHAD AUTOZ';
+            document.getElementById('preview-address').textContent =
+                document.getElementById('business-address').value || 'Business Address';
+            document.getElementById('preview-phone').textContent =
+                document.getElementById('business-phone').value || 'Phone Number';
+            document.getElementById('preview-email').textContent =
+                document.getElementById('business-email').value || 'Email Address';
+            document.getElementById('preview-invoice-prefix').textContent =
+                (document.getElementById('invoice-prefix').value || 'INV') + '000001';
+            document.getElementById('preview-tax-rate').textContent =
+                document.getElementById('tax-rate').value || '0';
+            document.getElementById('preview-footer').textContent =
+                document.getElementById('receipt-footer').value || 'SDH-SOFTWARE : Faraz Ali Tunio Contact 0345-3853040';
+            document.getElementById('preview-date').textContent =
+                new Date().toLocaleDateString();
+        }
+
+        function backupDatabase() {
+            showLoading();
+            fetch('/settings/api/backup-database', {
+                method: 'POST',
+            })
+                .then(response => {
+                    if (!response.ok) {
+                        return response.json().then(err => {
+                            throw new Error(err.error || 'Backup failed');
+                        });
+                    }
+                    const disposition = response.headers.get('Content-Disposition');
+                    let filename = 'backup.sql';
+                    if (disposition && disposition.indexOf('attachment') !== -1) {
+                        const filenameRegex = /filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/;
+                        const matches = filenameRegex.exec(disposition);
+                        if (matches != null && matches[1]) {
+                            filename = matches[1].replace(/['"]/g, '');
+                        }
+                    }
+                    return response.blob().then(blob => ({ blob, filename }));
+                })
+                .then(({ blob, filename }) => {
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.style.display = 'none';
+                    a.href = url;
+                    a.download = filename;
+                    document.body.appendChild(a);
+                    a.click();
+                    window.URL.revokeObjectURL(url);
+                    document.body.removeChild(a);
+
+                    showToast('Database backup download started.', 'success');
+                    document.getElementById('last-backup').textContent = new Date().toLocaleString();
+                    hideLoading();
+                })
+                .catch(error => {
+                    console.error('Error creating backup:', error);
+                    showToast(error.message || 'Error creating backup', 'error');
+                    hideLoading();
+                });
+        }
+
+        function restoreDatabase(input) {
+            if (!input.files || input.files.length === 0) return;
+
+            if (!confirm("Are you sure you want to restore the database? This will overwrite all current data and CANNOT be undone.")) {
+                input.value = ''; // Reset input
+                return;
+            }
+
+            const file = input.files[0];
+            const formData = new FormData();
+            formData.append('backup_file', file);
+
+            showLoading();
+            fetch('/settings/api/restore-database', {
+                method: 'POST',
+                body: formData
+            })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        showToast(data.message, 'success');
+                        setTimeout(() => {
+                            window.location.reload(); // Reload to reflect newly restored data
+                        }, 2000);
+                    } else {
+                        showToast(data.error || 'Restore failed', 'error');
+                    }
+                    input.value = ''; // Reset
+                    hideLoading();
+                })
+                .catch(error => {
+                    console.error('Error during restore:', error);
+                    showToast('Error restoring database', 'error');
+                    input.value = ''; // Reset
+                    hideLoading();
+                });
+        }
+
+        // Load settings on page load
+        document.addEventListener('DOMContentLoaded', function () {
+            loadSettings();
+
+            // Update preview when form fields change
+            const formFields = ['business-name', 'business-address', 'business-phone', 'business-email',
+                'invoice-prefix', 'tax-rate', 'receipt-footer'];
+
+            formFields.forEach(fieldId => {
+                document.getElementById(fieldId).addEventListener('input', updatePreview);
+            });
+        });
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', function (e) {
+            if (e.ctrlKey && e.key === 's') {
+                e.preventDefault();
+                saveSettings();
+            }
+        });
+    </script>
+    {% endblock %}
